@@ -21,7 +21,14 @@ function validateConfig(config) {
       if (!Object.hasOwn(parameter, field)) throw new Error(`Connection parameter '${name}' missing '${field}'`);
     }
   }
-  for (const template of config.policyTemplates || []) {
+  const policyTemplates = config.policyTemplates ?? [];
+  if (!Array.isArray(policyTemplates)) {
+    throw new Error('policyTemplates in connector-config.yaml must be an array');
+  }
+  for (const template of policyTemplates) {
+    if (!isObject(template)) {
+      throw new Error('Each policy template in connector-config.yaml must be an object');
+    }
     for (const field of ['templateId', 'parameters']) {
       if (!Object.hasOwn(template, field)) throw new Error(`Policy template missing '${field}'`);
     }
@@ -54,11 +61,13 @@ function generateApiProperties(config) {
 
 function extractOperations(spec) {
   const result = { triggers: [], actions: [] };
-  for (const methods of Object.values(spec.paths || {})) {
+  for (const [routePath, methods] of Object.entries(spec.paths || {})) {
     for (const [method, operation] of Object.entries(methods)) {
       if (!['get', 'post', 'put', 'patch', 'delete'].includes(method.toLowerCase()) || !isObject(operation)) continue;
       const info = {
         id: operation.operationId ?? 'Unknown',
+        method: method.toUpperCase(),
+        path: routePath,
         summary: operation.summary ?? 'No description available',
         description: operation.description ?? '',
       };
@@ -85,6 +94,7 @@ function generateReadme(config, spec) {
     lines.push(`### ${heading}`, '');
     for (const operation of operations[key]) {
       lines.push(`#### ${operation.summary}`);
+      lines.push(`- **${operation.method}** \`${operation.path}\``);
       if (operation.description) lines.push(operation.description);
       lines.push('');
     }

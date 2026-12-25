@@ -298,6 +298,10 @@ test('packager rejects missing required fields, connection fields and policy fie
     ['connectionParameters', { broken: { type: 'string' } }, /'broken' missing 'uiDefinition'/],
     ['policyTemplates', [{ parameters: {} }], /missing 'templateId'/],
     ['policyTemplates', [{ templateId: 'test' }], /missing 'parameters'/],
+    ['policyTemplates', {}, /policyTemplates.*must be an array/],
+    ['policyTemplates', 'invalid', /policyTemplates.*must be an array/],
+    ['policyTemplates', [null], /Each policy template.*must be an object/],
+    ['policyTemplates', ['invalid'], /Each policy template.*must be an object/],
   ]) {
     assert.throws(() => validateConfig({ ...config, [section]: entry }), error);
   }
@@ -352,8 +356,9 @@ test('README uses configured sections, excludes internal actions and preserves o
   }, '/records': { get: { summary: 'Second action' } } } };
   const readme = generateReadme(config, spec);
   assert.match(readme, /^# Example\n\nDescription\n/m);
-  for (const content of ['### Triggers', '#### Trigger\nTriggered', '#### First action\nFirst details',
-    '#### Second action', 'Authenticate here\n\nToken help', '## Getting Started\n\nStart here',
+  for (const content of ['### Triggers', '#### Trigger\n- **POST** `/events`\nTriggered',
+    '#### First action\n- **GET** `/events`\nFirst details',
+    '#### Second action\n- **GET** `/records`', 'Authenticate here\n\nToken help', '## Getting Started\n\nStart here',
     '### Custom Host URLs', '### Why?\nBecause.', '## Deployment Instructions\n\nDeploy here\n']) {
     assert.ok(readme.includes(content), content);
   }
