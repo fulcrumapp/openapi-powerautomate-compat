@@ -1,9 +1,10 @@
 'use strict';
 
 const fs = require('node:fs/promises');
+const { constants: fsConstants } = require('node:fs');
 const path = require('node:path');
 const yaml = require('js-yaml');
-const { localSchemaFiles } = require('./schema_refs.cjs');
+const { assertContainedPath, localSchemaFiles } = require('./schema_refs.cjs');
 
 async function downloadSchemas(input, source) {
   const root = path.dirname(path.resolve(input));
@@ -16,10 +17,7 @@ async function downloadSchemas(input, source) {
     const document = yaml.load(await fs.readFile(file, 'utf8'));
     for (const reference of localSchemaFiles(document)) {
       const target = path.resolve(path.dirname(file), reference);
-      const relative = path.relative(root, target);
-      if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-        throw new Error(`Schema reference leaves the specification directory: ${reference}`);
-      }
+      const relative = assertContainedPath(root, target, reference);
       if (!visited.has(target)) {
         const url = new URL(relative.split(path.sep).map(encodeURIComponent).join('/'), base);
         const response = await fetch(url, { redirect: 'error' });
@@ -28,8 +26,16 @@ async function downloadSchemas(input, source) {
         }
         const content = await response.text();
         localSchemaFiles(yaml.load(content));
+        assertContainedPath(root, target, reference);
         await fs.mkdir(path.dirname(target), { recursive: true });
-        await fs.writeFile(target, content);
+        assertContainedPath(root, target, reference);
+        const flags = fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_TRUNC | (fsConstants.O_NOFOLLOW || 0);
+        const handle = await fs.open(target, flags, 0o666);
+        try {
+          await handle.writeFile(content);
+        } finally {
+          await handle.close();
+        }
         count += 1;
         console.log(`  Downloaded ${relative}`);
         await visit(target);

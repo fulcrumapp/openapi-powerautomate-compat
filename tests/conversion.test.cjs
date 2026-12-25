@@ -429,3 +429,62 @@ test('resolver rejects relative references that leave the specification director
   assert.notEqual(nestedRun.status, 0);
   assert.match(nestedRun.stderr, /leaves the specification directory/);
 });
+
+test('downloader rejects symlinked schema files and parent directories outside spec root', async t => {
+  const workDir = createFixture(t);
+  const specDir = path.join(workDir, 'spec');
+  const outsideDir = path.join(workDir, 'outside');
+  fs.mkdirSync(specDir, { recursive: true });
+  fs.mkdirSync(outsideDir, { recursive: true });
+  const outsideFile = path.join(outsideDir, 'secret.json');
+  fs.writeFileSync(outsideFile, '{"keep":"original"}');
+
+  const rootSpec = path.join(specDir, 'api-3.1.json');
+  fs.symlinkSync(outsideFile, path.join(specDir, 'linked.json'));
+  fs.symlinkSync(outsideDir, path.join(specDir, 'linked-dir'));
+
+  const { base, requests } = await serveSchemas(t, {
+    '/reference/linked.json': JSON.stringify({ type: 'string' }),
+    '/reference/linked-dir/secret.json': JSON.stringify({ type: 'string' }),
+  });
+
+  fs.writeFileSync(rootSpec, JSON.stringify({ $ref: './linked.json' }));
+  await assert.rejects(downloadSchemas(rootSpec, `${base}/reference/rest-api.json`),
+    /symlink|leaves the specification directory/);
+  assert.equal(fs.readFileSync(outsideFile, 'utf8'), '{"keep":"original"}');
+
+  fs.writeFileSync(rootSpec, JSON.stringify({ $ref: './linked-dir/secret.json' }));
+  await assert.rejects(downloadSchemas(rootSpec, `${base}/reference/rest-api.json`),
+    /symlink|leaves the specification directory/);
+  assert.equal(fs.readFileSync(outsideFile, 'utf8'), '{"keep":"original"}');
+  assert.deepEqual(requests, []);
+});
+
+test('resolver rejects symlinked schema files and parent directories outside spec root', t => {
+  const workDir = createFixture(t);
+  const specDir = path.join(workDir, 'spec');
+  const outsideDir = path.join(workDir, 'outside');
+  fs.mkdirSync(specDir, { recursive: true });
+  fs.mkdirSync(outsideDir, { recursive: true });
+  const outsideFile = path.join(outsideDir, 'secret.json');
+  fs.writeFileSync(outsideFile, JSON.stringify({ type: 'string', description: 'secret' }));
+
+  fs.symlinkSync(outsideFile, path.join(specDir, 'linked.json'));
+  fs.symlinkSync(outsideDir, path.join(specDir, 'linked-dir'));
+
+  const rootSpec = path.join(specDir, 'api-3.1.json');
+  const outputSpec = path.join(workDir, 'resolved.json');
+  const resolverPath = path.resolve(__dirname, '..', 'scripts', 'resolve_external_refs.cjs');
+
+  fs.writeFileSync(rootSpec, JSON.stringify({ $ref: './linked.json' }));
+  const fileRun = spawnSync('node', [resolverPath, rootSpec, outputSpec], { encoding: 'utf8' });
+  assert.notEqual(fileRun.status, 0);
+  assert.match(fileRun.stderr, /symlink|leaves the specification directory/);
+  assert.ok(!fs.existsSync(outputSpec));
+
+  fs.writeFileSync(rootSpec, JSON.stringify({ $ref: './linked-dir/secret.json' }));
+  const dirRun = spawnSync('node', [resolverPath, rootSpec, outputSpec], { encoding: 'utf8' });
+  assert.notEqual(dirRun.status, 0);
+  assert.match(dirRun.stderr, /symlink|leaves the specification directory/);
+  assert.ok(!fs.existsSync(outputSpec));
+});

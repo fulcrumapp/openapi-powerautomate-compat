@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const refs = require('json-refs');
 const yaml = require('js-yaml');
-const { localSchemaFiles } = require('./schema_refs.cjs');
+const { assertContainedPath, localSchemaFiles } = require('./schema_refs.cjs');
 
 async function main() {
   const [input, output] = process.argv.slice(2);
@@ -22,13 +22,11 @@ async function main() {
       processContent(response, callback) {
         try {
           const currentFile = path.resolve(response.location || inputPath);
+          assertContainedPath(root, currentFile, response.location || input);
           const document = yaml.load(response.text);
           for (const reference of localSchemaFiles(document)) {
             const target = path.resolve(path.dirname(currentFile), reference);
-            const relative = path.relative(root, target);
-            if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-              throw new Error(`Schema reference leaves the specification directory: ${reference}`);
-            }
+            assertContainedPath(root, target, reference);
           }
           callback(null, document);
         } catch (error) {
