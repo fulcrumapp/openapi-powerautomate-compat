@@ -139,7 +139,7 @@ Key goals:
 ### Environment Requirements
 
 - Node.js 22+ for local execution
-- Docker uses Node.js 26.13.0 on Debian 13 (Trixie) from AWS ECR Public
+- Docker uses Node.js 26.15.1 on Debian 13 (Trixie) from AWS ECR Public
 - Java 11+ for local validation; no Python or PyYAML needed
 - Bash shell (zsh compatible)
 - Optional: jq for JSON validation

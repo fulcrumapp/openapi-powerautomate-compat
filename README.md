@@ -213,8 +213,8 @@ This will:
 
     This downloads the Fulcrum API and converts it to Power Automate compatible format. The results are written to `build/`.
 
-    Both targets use Node.js 26.13.0 on Debian 13 (Trixie), pulled from
-    `public.ecr.aws/docker/library/node:26.13.0-trixie-slim` rather than
+    Both targets use Node.js 26.15.1 on Debian 13 (Trixie), pulled from
+    `public.ecr.aws/docker/library/node:26.15.1-trixie-slim` rather than
     Docker Hub. The default image contains conversion dependencies only, not
     Python, pip, validation CLIs, Java or `paconn`. Validation is skipped by
     default. Local execution still supports Node.js 22+.
