@@ -13,17 +13,20 @@ Key goals:
 ## Tech Stack
 
 ### Languages
+
 - **Bash** - Shell scripts for orchestration (`download_fulcrum_api.sh`, `convert_openapi.sh`, `validate.sh`)
-- **Python 3.9+** - Transformation logic (`swagger_cleaner.py`)
+- **Node.js CommonJS** - Transformation logic (`swagger_cleaner.cjs`,
+  `trigger_augmenter.cjs`, `certification_packager.cjs`)
 - **YAML/JSON** - OpenAPI specification formats
 
 ### Tools & Libraries
-- **Node.js 22.x** - Runtime for npm packages
+
+- **Node.js 22+** - Supported local runtime for npm packages
 - **@apiture/openapi-down-convert** - OpenAPI 3.1 → 3.0 conversion
 - **api-spec-converter** - OpenAPI 3.0 → Swagger 2.0 conversion
 - **@openapitools/openapi-generator-cli 7.18.0** - Specification validation
 - **swagger-cli** - Additional Swagger validation
-- **PyYAML** - Python YAML parsing and generation
+- **js-yaml** - YAML parsing and generation, shared with the Node conversion tools
 - **Docker** - Containerized execution environment
 
 ### Infrastructure
@@ -41,11 +44,12 @@ Key goals:
 - Use `pushd`/`popd` for directory changes
 - Prefix output with `✓` for success, `✗` for failure, `⚠` for warnings
 
-**Python:**
-- Use type hints for function signatures
-- Use docstrings for all functions
-- Constants in UPPER_SNAKE_CASE (e.g., `ENDPOINTS_TO_KEEP`)
-- Functions in snake_case
+**Node.js:**
+
+- Use CommonJS (`.cjs`) for standalone scripts
+- Use built-in Node modules and existing locked dependencies
+- Constants in UPPER_SNAKE_CASE (e.g., `HTTP_METHODS`)
+- Functions in camelCase
 
 ### Architecture Patterns
 
@@ -60,9 +64,11 @@ Key goals:
 - Used by Docker, CI/CD, and manual execution
 
 **Transformation Scripts:**
-- `swagger_cleaner.py` - Filters endpoints, removes incompatibilities, adds metadata
-- `trigger_augmenter.py` - Adds Power Automate webhook trigger extensions
-- `certification_packager.py` - Generates Microsoft certification artifacts
+
+- `swagger_cleaner.cjs` - Filters endpoints, removes incompatibilities, adds metadata
+- `trigger_augmenter.cjs` - Adds Power Automate webhook trigger extensions
+- `certification_packager.cjs` - Generates Microsoft certification artifacts
+- `spec_io.cjs` - Shared JSON/YAML file handling and local YAML syntax validation
 
 **File Organization:**
 - Scripts in `scripts/`
@@ -73,7 +79,7 @@ Key goals:
 ### Testing Strategy
 
 **Validation-Based Testing:**
-- `npm test` uses Node's built-in test runner for offline conversion fixtures
+- `pnpm test` uses Node's built-in test runner for offline conversion fixtures
   and installed dependency-tree checks; no additional test framework is needed.
 - `validate.sh` performs comprehensive checks:
   - File existence and size validation
@@ -132,8 +138,9 @@ Key goals:
 
 ### Environment Requirements
 
-- Node.js 22.x for npm packages
-- Python 3.9+ with PyYAML
+- Node.js 22+ for local execution
+- Docker uses Node.js 26.15.1 on Debian 13 (Trixie) from AWS ECR Public
+- Java 11+ for local validation; no Python or PyYAML needed
 - Bash shell (zsh compatible)
 - Optional: jq for JSON validation
 
@@ -148,19 +155,21 @@ Key goals:
 
 ### npm Packages (locked local executables)
 
-- `npm ci --omit=dev --omit=optional` installs conversion dependencies.
+- `pnpm install --frozen-lockfile --prod --no-optional` installs conversion dependencies.
 - `@apiture/openapi-down-convert` - 3.1→3.0 conversion.
 - `api-spec-converter` - 3.0→2.0 conversion.
 - `swagger2openapi` - Explicit dependency required to register both formats.
 - `commander` - Shared compatible CLI dependency for the converter and z-schema.
 - Validation and Markdown tools are development dependencies installed with
-  `npm ci --include=dev --omit=optional`.
+  `pnpm install --frozen-lockfile --no-optional`.
 - The default Docker image excludes development tools. The `validation` target
   includes them and Java, and runs with `--skip-paconn` for local checks only.
 
-### Python Packages
+### Optional Authenticated Validation
 
-- `pyyaml` - YAML processing
+- `paconn` is installed separately and may require Python.
+- `--skip-paconn` runs all local validation without that CLI or Power Platform access.
+- Neither conversion nor either Docker target installs Python, pip or PyYAML.
 
 ### Target Platform
 

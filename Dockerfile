@@ -1,23 +1,18 @@
-FROM public.ecr.aws/docker/library/python:3.9-slim-bookworm AS conversion
+FROM public.ecr.aws/docker/library/node:26.15.1-trixie-slim AS conversion
 
-# Prevent Python from writing .pyc files
-ENV PYTHONDONTWRITEBYTECODE=1
-
-# Install system dependencies (curl, gnupg, Node.js, jq)
-RUN apt-get update && apt-get install -y curl gnupg jq && \
-    curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
-    apt-get install -y nodejs && \
-    apt-get clean && \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq && \
     rm -rf /var/lib/apt/lists/*
 
 # Set working directory
 WORKDIR /app
 
+# Install pnpm explicitly (Node 26 no longer bundles Corepack).
+RUN npm install -g --ignore-scripts pnpm@12.30.1 && npm cache clean --force
+
 # Install only the locked conversion dependencies, not validators or unused formats.
-COPY package.json package-lock.json .npmrc requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt && \
-    npm ci --omit=dev --omit=optional && \
-    npm cache clean --force
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+RUN pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts && \
+    pnpm store prune
 
 ENV PATH="/app/node_modules/.bin:${PATH}"
 
@@ -43,8 +38,8 @@ ENTRYPOINT ["scripts/run_pipeline.sh", "--skip-validate"]
 FROM conversion AS validation
 RUN apt-get update && apt-get install -y --no-install-recommends default-jre-headless && \
     rm -rf /var/lib/apt/lists/* && \
-    npm ci --include=dev --omit=optional && \
-    npm cache clean --force
+    pnpm install --frozen-lockfile --no-optional --ignore-scripts && \
+    pnpm store prune
 COPY openapitools.json .
 COPY tests/ tests/
 ENTRYPOINT ["scripts/run_pipeline.sh", "--skip-paconn"]

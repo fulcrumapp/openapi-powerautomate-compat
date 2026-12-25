@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Fulcrum OpenAPI to Power Automate conversion pipeline",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "test": "node --test",
     "lint:markdown": "markdownlint '**/*.md' --ignore node_modules --ignore build"
@@ -19,8 +20,8 @@
     "swagger2openapi": "2.9.4"
   },
   "devDependencies": {
-    "@openapitools/openapi-generator-cli": "2.42.0",
-    "markdownlint-cli": "0.45.0",
+    "@openapitools/openapi-generator-cli": "2.45.0",
+    "markdownlint-cli": "0.50.1",
     "swagger-cli": "4.0.4"
   }
 }

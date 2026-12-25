@@ -136,7 +136,7 @@ test('minimal install registers required formats without unused adapter chains',
     assert.equal(formats[format], undefined, `${format} should not be installed`);
   }
 
-  const result = spawnSync('npm', ['ls', '--all', '--omit=dev', '--omit=optional', '--json'], {
+  const result = spawnSync('pnpm', ['list', '--prod', '--no-optional', '--depth=Infinity', '--json'], {
     cwd: root,
     encoding: 'utf8',
   });
@@ -144,12 +144,15 @@ test('minimal install registers required formats without unused adapter chains',
   const names = new Set();
   function collect(tree) {
     for (const [name, dependency] of Object.entries(tree.dependencies || {})) {
-      if (!dependency.version) continue;
+      if (!dependency.version || (dependency.path && !fs.existsSync(dependency.path))) continue;
       names.add(name);
       collect(dependency);
     }
   }
-  collect(JSON.parse(result.stdout));
+  const parsed = JSON.parse(result.stdout);
+  for (const project of Array.isArray(parsed) ? parsed : [parsed]) {
+    collect(project);
+  }
   for (const name of [
     'nomnom', 'jison', 'jison-lex', 'raml-parser', 'raml-to-swagger', 'apib2swagger',
     'drafter.js', 'google-discovery-to-swagger', 'swagger-converter',
