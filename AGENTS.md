@@ -27,11 +27,11 @@ When making changes to this repository, you **MUST** run the complete pipeline t
 ./scripts/run_pipeline.sh
 ```
 
-Install locked conversion tools with `npm ci --omit=dev --omit=optional`.
+Install locked conversion tools with `pnpm install --frozen-lockfile --prod --no-optional`.
 Conversion uses Node.js 22+ and `js-yaml`; Python, pip and PyYAML are not needed.
 For local validation, use
-`npm ci --include=dev --omit=optional` and Java 11+, or build the Docker
-`validation` target. Run `npm test` for offline conversion regressions.
+`pnpm install --frozen-lockfile --no-optional` and Java 11+, or build the Docker
+`validation` target. Run `pnpm test` for offline conversion regressions.
 
 Use `./scripts/run_pipeline.sh --skip-paconn` when Power Platform access is not
 authorized. This still runs all local validation; report that authenticated
@@ -282,7 +282,7 @@ Before committing changes, verify:
 **Problem:** Cleanup script fails
 
 - **Cause:** Missing Node dependencies or invalid YAML
-- **Solution:** `npm ci --omit=dev --omit=optional`
+- **Solution:** `pnpm install --frozen-lockfile --prod --no-optional`
 - **Verify:** `node scripts/spec_io.cjs build/swagger-2.0.yaml`
 
 **Problem:** Trigger augmentation script fails

@@ -25,7 +25,7 @@ done
 
 for tool in swagger-cli openapi-generator-cli; do
     if [[ ! -x "${TOOLS_DIR}/${tool}" ]]; then
-        echo "Error: ${tool} not installed. Run npm ci --include=dev --omit=optional in ${REPO_ROOT}." >&2
+        echo "Error: ${tool} not installed. Run pnpm install --frozen-lockfile --no-optional in ${REPO_ROOT}." >&2
         exit 1
     fi
 done

@@ -79,7 +79,7 @@ Key goals:
 ### Testing Strategy
 
 **Validation-Based Testing:**
-- `npm test` uses Node's built-in test runner for offline conversion fixtures
+- `pnpm test` uses Node's built-in test runner for offline conversion fixtures
   and installed dependency-tree checks; no additional test framework is needed.
 - `validate.sh` performs comprehensive checks:
   - File existence and size validation
@@ -155,13 +155,13 @@ Key goals:
 
 ### npm Packages (locked local executables)
 
-- `npm ci --omit=dev --omit=optional` installs conversion dependencies.
+- `pnpm install --frozen-lockfile --prod --no-optional` installs conversion dependencies.
 - `@apiture/openapi-down-convert` - 3.1→3.0 conversion.
 - `api-spec-converter` - 3.0→2.0 conversion.
 - `swagger2openapi` - Explicit dependency required to register both formats.
 - `commander` - Shared compatible CLI dependency for the converter and z-schema.
 - Validation and Markdown tools are development dependencies installed with
-  `npm ci --include=dev --omit=optional`.
+  `pnpm install --frozen-lockfile --no-optional`.
 - The default Docker image excludes development tools. The `validation` target
   includes them and Java, and runs with `--skip-paconn` for local checks only.
 

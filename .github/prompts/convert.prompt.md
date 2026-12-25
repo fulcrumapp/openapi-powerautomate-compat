@@ -178,7 +178,7 @@ If conversion fails:
 3. Install missing locked dependencies and check YAML syntax with Node:
 
    ```bash
-   npm ci --omit=dev --omit=optional
+   pnpm install --frozen-lockfile --prod --no-optional
    node scripts/spec_io.cjs build/swagger-2.0.yaml
    ```
 

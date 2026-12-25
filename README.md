@@ -17,11 +17,11 @@ Converts OpenAPI 3.1 specifications to Swagger 2.0 format compatible with Micros
 
 ```bash
 # Conversion only: locked dependencies, no unused format adapters or validators
-npm ci --omit=dev --omit=optional
+pnpm install --frozen-lockfile --prod --no-optional
 ./scripts/run_pipeline.sh --skip-validate
 
 # Include developer tools when local validation is needed
-npm ci --include=dev --omit=optional
+pnpm install --frozen-lockfile --no-optional
 ./scripts/run_pipeline.sh --skip-paconn
 ```
 
@@ -33,7 +33,7 @@ Python is only needed for that optional CLI; conversion and local-only
 validation use Node.js and the existing `js-yaml` dependency, not pip or PyYAML.
 See the [Power Platform Connector CLI documentation](https://learn.microsoft.com/en-us/connectors/custom-connectors/paconn-cli).
 
-Conversion uses repository-local executables from `package-lock.json`; it
+Conversion uses repository-local executables from `pnpm-lock.yaml`; it
 does not download tools through `npx` at runtime. `.npmrc` omits optional
 dependencies by default. `swagger2openapi` is an explicit runtime dependency
 because `api-spec-converter` requires it to register the OpenAPI 3 and
@@ -269,7 +269,7 @@ This will:
 ./scripts/validate.sh --skip-paconn
 
 # Offline regression fixtures and dependency-tree assertions
-npm test
+pnpm test
 ```
 
 The transformation entry points use Node.js instead of the former Python

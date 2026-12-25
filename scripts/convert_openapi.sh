@@ -10,7 +10,7 @@ TOOLS_DIR="${REPO_ROOT}/node_modules/.bin"
 
 for tool in openapi-down-convert api-spec-converter; do
     if [[ ! -x "${TOOLS_DIR}/${tool}" ]]; then
-        echo "Error: ${tool} not installed. Run npm ci --omit=dev --omit=optional in ${REPO_ROOT}." >&2
+        echo "Error: ${tool} not installed. Run pnpm install --frozen-lockfile --prod --no-optional in ${REPO_ROOT}." >&2
         exit 1
     fi
 done

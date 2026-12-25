@@ -6,10 +6,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 # Set working directory
 WORKDIR /app
 
+# Install pnpm explicitly (Node 26 no longer bundles Corepack).
+RUN npm install -g --ignore-scripts pnpm@12.30.1 && npm cache clean --force
+
 # Install only the locked conversion dependencies, not validators or unused formats.
-COPY package.json package-lock.json .npmrc ./
-RUN npm ci --omit=dev --omit=optional && \
-    npm cache clean --force
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+RUN pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts && \
+    pnpm store prune
 
 ENV PATH="/app/node_modules/.bin:${PATH}"
 
@@ -35,8 +38,8 @@ ENTRYPOINT ["scripts/run_pipeline.sh", "--skip-validate"]
 FROM conversion AS validation
 RUN apt-get update && apt-get install -y --no-install-recommends default-jre-headless && \
     rm -rf /var/lib/apt/lists/* && \
-    npm ci --include=dev --omit=optional && \
-    npm cache clean --force
+    pnpm install --frozen-lockfile --no-optional --ignore-scripts && \
+    pnpm store prune
 COPY openapitools.json .
 COPY tests/ tests/
 ENTRYPOINT ["scripts/run_pipeline.sh", "--skip-paconn"]
