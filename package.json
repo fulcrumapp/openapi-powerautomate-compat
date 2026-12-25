@@ -14,13 +14,13 @@
     "@apiture/openapi-down-convert": "0.14.2",
     "api-spec-converter": "2.12.0",
     "commander": "2.20.3",
-    "js-yaml": "4.3.2",
+    "js-yaml": "4.3.3",
     "json-refs": "3.0.15",
     "swagger2openapi": "2.9.4"
   },
   "devDependencies": {
-    "@openapitools/openapi-generator-cli": "2.42.0",
-    "markdownlint-cli": "0.45.0",
+    "@openapitools/openapi-generator-cli": "2.45.0",
+    "markdownlint-cli": "0.50.1",
     "swagger-cli": "4.0.4"
   }
 }
